@@ -11,28 +11,50 @@ public class UserService {
 
     private final UserRepository userRepository;
 
-    public List<User> getAllUsers() {
-        return userRepository.findAll();
+    public List<UserDTO> getAllUsers() {
+        return userRepository.findAll()
+                .stream()
+                .map(this::toDTO)
+                .toList();
     }
 
-    public User getUserById(Long id) {
-        return userRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Kullanıcı bulunamadı: " + id));
-    }
-
-    public User createUser(User user) {
-        return userRepository.save(user);
-    }
-
-    public User updateUser(Long id, User updated) {
+    public UserDTO getUserById(Long id) {
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Kullanıcı bulunamadı: " + id));
-        user.setName(updated.getName());
-        user.setEmail(updated.getEmail());
-        return userRepository.save(user);
+        return toDTO(user);
+    }
+
+    public UserDTO createUser(UserDTO dto) {
+        User user = toEntity(dto);
+        return toDTO(userRepository.save(user));
+    }
+
+    public UserDTO updateUser(Long id, UserDTO dto) {
+        User user = userRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Kullanıcı bulunamadı: " + id));
+        user.setName(dto.getName());
+        user.setEmail(dto.getEmail());
+        return toDTO(userRepository.save(user));
     }
 
     public void deleteUser(Long id) {
         userRepository.deleteById(id);
+    }
+
+    // Entity -> DTO
+    private UserDTO toDTO(User user) {
+        UserDTO dto = new UserDTO();
+        dto.setId(user.getId());
+        dto.setName(user.getName());
+        dto.setEmail(user.getEmail());
+        return dto;
+    }
+
+    // DTO -> Entity
+    private User toEntity(UserDTO dto) {
+        User user = new User();
+        user.setName(dto.getName());
+        user.setEmail(dto.getEmail());
+        return user;
     }
 }
